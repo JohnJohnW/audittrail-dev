@@ -13,7 +13,7 @@ import { logger } from "@/lib/logger";
 
 type RunState = "idle" | "configuring" | "running" | "completed" | "error";
 type SufficiencyRating = "sufficient" | "partial" | "insufficient" | "not_evidenced";
-type ModelId = "claude-opus-4-20250514" | "claude-sonnet-4-20250514";
+type ModelId = "claude-opus-5-5" | "claude-sonnet-5-5";
 
 interface ControlToAssess {
   code: string;
@@ -69,12 +69,12 @@ const FRAMEWORK_OPTIONS = [
 
 const MODEL_OPTIONS: { id: ModelId; label: string; description: string }[] = [
   {
-    id: "claude-opus-4-20250514",
+    id: "claude-opus-5-5",
     label: "Claude Opus",
     description: "Recommended",
   },
   {
-    id: "claude-sonnet-4-20250514",
+    id: "claude-sonnet-5-5",
     label: "Claude Sonnet",
     description: "Faster, lower cost",
   },
@@ -139,7 +139,7 @@ function ConfidenceBar({ score }: { score: number | null }) {
 export default function AgentPage() {
   // ---- State ----
   const [runState, setRunState] = useState<RunState>("idle");
-  const [model, setModel] = useState<ModelId>("claude-opus-4-20250514");
+  const [model, setModel] = useState<ModelId>("claude-opus-5-5");
   const [selectedFrameworks, setSelectedFrameworks] = useState<Set<string>>(
     () => new Set(FRAMEWORK_OPTIONS.map((f) => f.key))
   );
@@ -351,7 +351,8 @@ export default function AgentPage() {
   };
 
   // ---- Per-control cost estimate for display ----
-  const perControlCostCents = model === "claude-opus-4-20250514" ? 52 : 6;
+  // Kept in step with estimateCost in lib/agent/run-agent.ts
+  const perControlCostCents = model === "claude-opus-5-5" ? 17 : 5;
   const estimatedControlCount =
     selectedFrameworks.size === FRAMEWORK_OPTIONS.length
       ? "all"
@@ -473,7 +474,7 @@ export default function AgentPage() {
                     <span className="font-medium text-gray-700">
                       {formatCost(perControlCostCents)}
                     </span>{" "}
-                    per control ({model === "claude-opus-4-20250514" ? "Opus" : "Sonnet"})
+                    per control ({model === "claude-opus-5-5" ? "Opus" : "Sonnet"})
                   </div>
                   <Button
                     variant="accent"

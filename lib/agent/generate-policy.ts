@@ -1,4 +1,4 @@
-import { getAnthropicClient, calculateCostCents, MODELS, type ModelId } from "./anthropic";
+import { createMessage, calculateCostCents, MODELS, type ModelId } from "./anthropic";
 import { getPolicySystemPrompt } from "./prompts";
 import { db } from "@/lib/db";
 
@@ -18,7 +18,6 @@ export async function generatePolicy({
   companyContext?: string;
   model?: ModelId;
 }): Promise<{ policyId: string; content: string; tokensUsed: number; costCents: number }> {
-  const anthropic = getAnthropicClient();
   const systemPrompt = getPolicySystemPrompt(frameworkName, policyType);
 
   // Fetch org profile for context
@@ -43,21 +42,27 @@ export async function generatePolicy({
 
   const startTime = Date.now();
 
-  const response = await anthropic.messages.create({
+  // Thinking is adaptive on current models, with effort in place of the old
+  // fixed budget. It counts toward max_tokens, so there is room for a full
+  // policy after it.
+  const { response, model: servedBy } = await createMessage({
     model,
-    max_tokens: 8000,
-    thinking: {
-      type: "enabled",
-      budget_tokens: 4000,
-    },
+    max_tokens: 16000,
+    thinking: { type: "adaptive" },
+    output_config: { effort: "medium" },
     system: systemPrompt,
     messages: [{ role: "user", content: userMessage }],
   });
+  if (response.stop_reason === "refusal") {
+    throw new Error(
+      "The model declined to draft this policy. Try a different policy type or more context."
+    );
+  }
 
   const durationMs = Date.now() - startTime;
   const inputTokens = response.usage.input_tokens;
   const outputTokens = response.usage.output_tokens;
-  const costCents = calculateCostCents(model, inputTokens, outputTokens);
+  const costCents = calculateCostCents(servedBy, inputTokens, outputTokens);
   const tokensUsed = inputTokens + outputTokens;
 
   // Extract the text content
@@ -85,7 +90,7 @@ export async function generatePolicy({
       policyType,
       title,
       content,
-      modelUsed: model,
+      modelUsed: servedBy,
       tokensUsed,
       status: "draft",
     },
@@ -96,7 +101,7 @@ export async function generatePolicy({
     data: {
       orgId,
       feature: "policy_generation",
-      model,
+      model: servedBy,
       tokensInput: inputTokens,
       tokensOutput: outputTokens,
       costCents,

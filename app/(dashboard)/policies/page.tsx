@@ -30,8 +30,8 @@ const POLICY_TYPE_OPTIONS = [
 ];
 
 const MODEL_OPTIONS = [
-  { value: "claude-opus-4-20250514", label: "Opus (recommended)" },
-  { value: "claude-sonnet-4-20250514", label: "Sonnet" },
+  { value: "claude-opus-5-5", label: "Opus (recommended)" },
+  { value: "claude-sonnet-5-5", label: "Sonnet" },
 ];
 
 const POLICY_TYPE_LABELS: Record<string, string> = {

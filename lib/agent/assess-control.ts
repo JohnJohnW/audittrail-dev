@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { getAnthropicClient, calculateCostCents, type ModelId } from "./anthropic";
+import { createMessage, exactCostCents, type ModelId, type ServingModel } from "./anthropic";
 import { getToolsForControl } from "./tools";
 import { executeToolCall } from "./tool-executor";
 import { getAssessmentSystemPrompt } from "./prompts";
@@ -32,7 +32,6 @@ export async function assessSingleControl({
     throw new Error(`Unknown control code: ${controlCode}`);
   }
 
-  const anthropic = getAnthropicClient();
   const systemPrompt = getAssessmentSystemPrompt(controlDef, orgId, agentRunId);
 
   // Get the tools relevant to this control
@@ -47,26 +46,38 @@ export async function assessSingleControl({
 
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
+  let exactCost = 0;
   let iterations = 0;
+  let declined = false;
+  // Once the requested model declines and its fallback takes over, the rest of
+  // this control's conversation stays on the fallback.
+  let activeModel: ServingModel = model;
   const startTime = Date.now();
 
   while (iterations < MAX_TOOL_ITERATIONS) {
     iterations++;
 
-    const response = await anthropic.messages.create({
-      model,
-      max_tokens: 8000,
-      thinking: {
-        type: "enabled",
-        budget_tokens: 3000,
-      },
+    // Thinking is adaptive on current models and effort sets how much of it
+    // there is; medium is close to the fixed budget this used to have.
+    // Thinking counts toward max_tokens, hence the headroom.
+    const { response, model: servedBy } = await createMessage({
+      model: activeModel,
+      max_tokens: 16000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
       system: systemPrompt,
       tools,
       messages,
     });
+    activeModel = servedBy;
 
     totalInputTokens += response.usage.input_tokens;
     totalOutputTokens += response.usage.output_tokens;
+    exactCost += exactCostCents(
+      servedBy,
+      response.usage.input_tokens,
+      response.usage.output_tokens
+    );
 
     // Add assistant response to messages
     messages.push({ role: "assistant", content: response.content });
@@ -103,13 +114,14 @@ export async function assessSingleControl({
       // Add tool results and continue loop
       messages.push({ role: "user", content: toolResults });
     } else {
-      // Agent has finished (stop_reason === 'end_turn')
+      // Agent has finished (end_turn), or both models declined (refusal)
+      declined = response.stop_reason === "refusal";
       break;
     }
   }
 
   const durationMs = Date.now() - startTime;
-  const costCents = calculateCostCents(model, totalInputTokens, totalOutputTokens);
+  const costCents = Math.ceil(exactCost);
 
   // Log AI usage
   await db.aIUsageLog.create({
@@ -117,7 +129,7 @@ export async function assessSingleControl({
       orgId,
       agentRunId,
       feature: "control_assessment",
-      model,
+      model: activeModel,
       tokensInput: totalInputTokens,
       tokensOutput: totalOutputTokens,
       costCents,
@@ -157,7 +169,9 @@ export async function assessSingleControl({
         confidenceScore: 0.1,
         auditNarrative:
           "The AI agent was unable to complete the assessment for this control. Manual review is required.",
-        agentReasoning: `Agent completed ${iterations} iterations but did not call save_control_assessment.`,
+        agentReasoning: declined
+          ? `The model declined to assess this control after ${iterations} iterations, and so did its fallback.`
+          : `Agent completed ${iterations} iterations but did not call save_control_assessment.`,
         remediationType: "manual",
       },
     });

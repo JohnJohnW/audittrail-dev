@@ -115,8 +115,10 @@ export async function failAgentRun(agentRunId: string, error: string) {
  * Estimate the cost of an agent run in cents.
  */
 function estimateCost(controlCount: number, model: ModelId): number {
-  // Average per-control cost based on typical token usage
-  const perControlCents = model === MODELS.OPUS ? 52 : 6;
+  // Average per-control cost. Scaled from what Opus 4 and Sonnet 4 cost per
+  // control (52c and 6c) by the newer models' prices, plus about a fifth for
+  // their tokenizer. Worth re-measuring from aIUsageLog once real runs are in.
+  const perControlCents = model === MODELS.OPUS ? 17 : 5;
   return controlCount * perControlCents;
 }
 
