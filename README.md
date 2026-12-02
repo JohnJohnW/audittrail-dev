@@ -27,7 +27,7 @@ Audit Trail's AI agent continuously investigates your compliance posture, writes
 
 ## Tech stack
 
-- **Framework:** Next.js 14 (App Router)
+- **Framework:** Next.js 16 (App Router)
 - **Database:** Supabase (PostgreSQL + pgvector)
 - **ORM:** Prisma
 - **AI:** Anthropic Claude Opus with tool use and extended thinking
