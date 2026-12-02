@@ -1,23 +1,14 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import prettier from "eslint-config-prettier/flat";
 import tseslint from "@typescript-eslint/eslint-plugin";
 import tsParser from "@typescript-eslint/parser";
-import reactHooks from "eslint-plugin-react-hooks";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
 
 export default [
-  // Extend Next.js config
-  ...compat.extends("next/core-web-vitals"),
+  // Next.js config (a flat config since eslint-config-next 16, so no FlatCompat)
+  ...nextVitals,
 
-  // Extend Prettier config (must be last in extends)
-  ...compat.extends("prettier"),
+  // Prettier config (must come after anything that sets formatting rules)
+  prettier,
 
   // TypeScript files
   {
@@ -29,9 +20,9 @@ export default [
         sourceType: "module",
       },
     },
+    // react-hooks is already registered by the Next.js config above
     plugins: {
       "@typescript-eslint": tseslint,
-      "react-hooks": reactHooks,
     },
     rules: {
       // TypeScript rules
@@ -55,6 +46,12 @@ export default [
       // React hooks rules
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+      // Newer rules that eslint-config-next 16 turns on as errors. The code they
+      // flag (state set inside data-loading effects, mostly) predates them, so
+      // they warn for now rather than block commits until it is reworked.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/error-boundaries": "warn",
 
       // General rules
       "no-console": ["warn", { allow: ["warn", "error"] }],

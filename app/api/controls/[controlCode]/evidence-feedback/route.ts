@@ -6,14 +6,15 @@ import { handleApiError, AppError } from "@/lib/error-handler";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { controlCode: string } };
+type Params = { params: Promise<{ controlCode: string }> };
 
 /**
  * GET /api/controls/[controlCode]/evidence-feedback?framework=X
  * Returns all evidence ratings this org has submitted for a control+framework.
  * Response: { ratings: Record<evidenceHash, "positive" | "negative"> }
  */
-export async function GET(request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;
@@ -45,7 +46,8 @@ export async function GET(request: NextRequest, { params }: Params) {
  *
  * Send rating: null to remove an existing rating.
  */
-export async function POST(request: NextRequest, { params }: Params) {
+export async function POST(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;

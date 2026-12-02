@@ -21,7 +21,8 @@ async function getValidSession(token: string) {
  * GET /api/auditor/[token]/signoffs
  * List all sign-offs for this session.
  */
-export async function GET(_request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const session = await getValidSession(params.token);
 
@@ -42,7 +43,8 @@ export async function GET(_request: NextRequest, { params }: { params: { token: 
  * Body: { controlCode, frameworkName, verdict, note? }
  * verdict: "approved" | "needs_more_info" | "rejected"
  */
-export async function POST(request: NextRequest, { params }: { params: { token: string } }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const session = await getValidSession(params.token);
 

@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { token: string; id: string } }
+  props: { params: Promise<{ token: string; id: string }> }
 ) {
+  const params = await props.params;
   try {
     // This endpoint requires org auth (not just auditor token) to resolve
     const { orgId } = await requireAuth();

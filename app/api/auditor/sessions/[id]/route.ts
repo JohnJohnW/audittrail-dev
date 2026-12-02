@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
  * DELETE /api/auditor/sessions/[id]
  * Revoke an auditor session.
  */
-export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { id } = params;

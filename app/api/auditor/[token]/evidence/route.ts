@@ -43,7 +43,8 @@ async function validateAuditorToken(token: string) {
  * Token-gated. Returns full evidence filtered by session's frameworkFilter.
  * No login required.
  */
-export async function GET(_request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const session = await validateAuditorToken(params.token);
 
