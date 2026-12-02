@@ -1,7 +1,7 @@
 /**
- * Next.js Edge Middleware. API Gateway layer
+ * Next.js proxy (middleware before Next.js 16). API Gateway layer
  *
- * Runs at the Vercel Edge Network before any serverless function:
+ * Runs before any route handler or page:
  *   1. CORS                . origin whitelist + OPTIONS preflight for /api/* routes
  *   2. Request ID          . generates X-Request-Id on every response for tracing
  *   3. Upload size gate    . rejects oversized bodies on /api/evidence/upload before compute
@@ -84,7 +84,7 @@ function shouldSkipRateLimit(pathname: string): boolean {
 
 /**
  * Hash the session cookie to use as a per-user rate limit key.
- * Uses Web Crypto (available in edge runtime). Falls back to IP.
+ * Uses Web Crypto. Falls back to IP.
  */
 async function getRateLimitKey(request: NextRequest): Promise<string> {
   const sessionToken =
@@ -122,7 +122,7 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 }
 
 // ── Middleware ────────────────────────────────────────────────────────────────
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const origin = request.headers.get("origin");
 

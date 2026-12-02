@@ -6,13 +6,14 @@ import { handleApiError, AppError } from "@/lib/error-handler";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { controlCode: string } };
+type Params = { params: Promise<{ controlCode: string }> };
 
 /**
  * GET /api/controls/[controlCode]/exceptions?framework=ISO+27001
  * Returns the org's exception for this control + framework (if any).
  */
-export async function GET(request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest, { params }: Params) {
  * Upsert an evidence exception for this control.
  * Body: { reason: string, frameworkName: string, expiresAt?: string (ISO date) }
  */
-export async function PUT(request: NextRequest, { params }: Params) {
+export async function PUT(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId, userId } = await requireAuth();
     const { controlCode } = params;
@@ -90,7 +92,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
  * DELETE /api/controls/[controlCode]/exceptions?framework=ISO+27001
  * Remove the exception for this control.
  */
-export async function DELETE(request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;

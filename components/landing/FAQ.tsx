@@ -78,7 +78,7 @@ const faqs = [
   {
     question: "Which AI model does Audit Trail use?",
     answer:
-      "Claude Opus by Anthropic, the most capable reasoning model available. We use extended thinking for complex control assessments, which means the agent doesn\u2019t just pattern-match. It reasons about whether your evidence actually demonstrates the control is operating effectively.",
+      "Claude Opus by Anthropic, with Sonnet as a faster, lower-cost option. The agent thinks each control through before it rates it, which means the agent doesn\u2019t just pattern-match. It reasons about whether your evidence actually demonstrates the control is operating effectively.",
   },
 ];
 

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getAnthropicClient, calculateCostCents, MODELS, type ModelId } from "./anthropic";
+import { createMessage, calculateCostCents, MODELS, type ModelId } from "./anthropic";
 
 /**
  * Assemble a structured audit package from a completed agent run.
@@ -155,8 +155,6 @@ async function generateCoverLetter({
   model: ModelId;
   orgId: string;
 }): Promise<string> {
-  const anthropic = getAnthropicClient();
-
   const prompt = `Write a 2-3 paragraph cover letter for an audit evidence package for ${orgName}.
 
 Key facts:
@@ -171,22 +169,28 @@ Key facts:
 
 Write in professional audit tone. Address it to "The Audit Team". Do not include a greeting or sign-off. Just the body paragraphs.`;
 
-  const response = await anthropic.messages.create({
+  // Current models always think, and the thinking counts toward max_tokens,
+  // so low effort keeps it short and the limit leaves room for the letter.
+  const { response, model: servedBy } = await createMessage({
     model,
-    max_tokens: 1000,
+    max_tokens: 4000,
+    output_config: { effort: "low" },
     messages: [{ role: "user", content: prompt }],
   });
+  if (response.stop_reason === "refusal") {
+    throw new Error("The model declined to write the cover letter.");
+  }
 
   // Log usage
   await db.aIUsageLog.create({
     data: {
       orgId,
       feature: "audit_package",
-      model,
+      model: servedBy,
       tokensInput: response.usage.input_tokens,
       tokensOutput: response.usage.output_tokens,
       costCents: calculateCostCents(
-        model,
+        servedBy,
         response.usage.input_tokens,
         response.usage.output_tokens
       ),

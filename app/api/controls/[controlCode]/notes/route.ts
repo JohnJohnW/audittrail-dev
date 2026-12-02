@@ -6,13 +6,14 @@ import { handleApiError, AppError } from "@/lib/error-handler";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { controlCode: string } };
+type Params = { params: Promise<{ controlCode: string }> };
 
 /**
  * GET /api/controls/[controlCode]/notes?framework=ISO+27001
  * Returns the org's note for this control + framework.
  */
-export async function GET(request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest, { params }: Params) {
  * Upsert a note for this control.
  * Body: { content: string, frameworkName: string }
  */
-export async function PUT(request: NextRequest, { params }: Params) {
+export async function PUT(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId, userId } = await requireAuth();
     const { controlCode } = params;
@@ -75,7 +77,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
  * DELETE /api/controls/[controlCode]/notes?framework=ISO+27001
  * Remove the note for this control.
  */
-export async function DELETE(request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, props: Params) {
+  const params = await props.params;
   try {
     const { orgId } = await requireAuth();
     const { controlCode } = params;

@@ -12,6 +12,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.audit-trail.net"),
   title: "Audit Trail - Compliance Infrastructure for Engineering Teams",
   description:
     "Audit Trail connects to GitHub once and silently maps every commit, PR, branch protection, and deployment across 6 frameworks. Built for GRC teams, CISOs, and audit readiness.",

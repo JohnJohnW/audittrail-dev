@@ -46,7 +46,8 @@ function FrameworkBar({ framework, score, withEvidence, total }: FrameworkData) 
   );
 }
 
-export default async function PublicReportPage({ params }: { params: { token: string } }) {
+export default async function PublicReportPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const report = await db.shareableReport.findUnique({
     where: { token: params.token },
     include: { organization: { select: { id: true, name: true } } },

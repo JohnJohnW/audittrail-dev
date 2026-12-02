@@ -21,7 +21,8 @@ async function getValidSession(token: string) {
  * GET /api/auditor/[token]/comments
  * Returns all comments for this session.
  */
-export async function GET(_request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const session = await getValidSession(params.token);
 
@@ -41,7 +42,8 @@ export async function GET(_request: NextRequest, { params }: { params: { token: 
  * Create a comment on a control.
  * Body: { controlCode, frameworkName, body }
  */
-export async function POST(request: NextRequest, { params }: { params: { token: string } }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const session = await getValidSession(params.token);
 
